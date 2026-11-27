@@ -1,0 +1,29 @@
+[
+    {
+        "id": 1,
+        "titulo": "Guía de composición y color",
+        "carrera": "Diseño gráfico",
+        "precio": 50.0,
+        "autor": "sistema_midla",
+        "archivo_guardado": "",
+        "compradores": []
+    },
+    {
+        "id": 2,
+        "titulo": "Resumen práctico de Incoterms y logística",
+        "carrera": "Negocios internacionales",
+        "precio": 75.0,
+        "autor": "sistema_midla",
+        "archivo_guardado": "",
+        "compradores": []
+    },
+    {
+        "id": 3,
+        "titulo": "Fórmulas de punto de equilibrio y flujo de caja",
+        "carrera": "Administración de empresas",
+        "precio": 60.0,
+        "autor": "sistema_midla",
+        "archivo_guardado": "",
+        "compradores": []
+    }
+]

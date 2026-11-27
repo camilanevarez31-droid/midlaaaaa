@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MIDLA — Plataforma Educativa</title>
+    <meta
+      name="description"
+      content="Plataforma educativa MIDLA con mercado de apuntes, gestión de saldo y asistente académico respaldado por Python."
+    />
+    <meta property="og:title" content="MIDLA — Plataforma Educativa" />
+    <meta
+      property="og:description"
+      content="Plataforma educativa MIDLA con mercado de apuntes, gestión de saldo y asistente académico respaldado por Python."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Barra superior limpia de 3 zonas -->
+      <header class="top-bar">
+        <a
+          href="#"
+          id="brand-home-link"
+          class="brand-wordmark"
+          aria-label="MIDLA — Inicio"
+        >
+          MIDLA
+        </a>
+
+        <!-- Navegación para usuario autenticado -->
+        <nav class="main-nav" id="main-nav" aria-label="Menú principal" hidden>
+          <button type="button" class="nav-link is-active" data-nav="catalog">
+            Catálogo
+          </button>
+          <button type="button" class="nav-link" data-nav="upload">
+            Subir apunte
+          </button>
+          <button type="button" class="nav-link" data-nav="my-notes">
+            Mis apuntes
+          </button>
+          <button type="button" class="nav-link" data-nav="wizard">
+            Planes
+          </button>
+        </nav>
+
+        <!-- Navegación para usuario invitado -->
+        <nav class="main-nav" id="guest-nav" aria-label="Acceso">
+          <button type="button" class="nav-link is-active" data-guest-nav="auth">
+            Acceso
+          </button>
+          <button type="button" class="nav-link" data-guest-nav="wizard">
+            Planes
+          </button>
+        </nav>
+
+        <div class="top-bar-actions">
+          <button
+            type="button"
+            id="btn-logout"
+            class="btn-ghost-sm"
+            hidden
+          >
+            Cerrar sesión
+          </button>
+          <button
+            type="button"
+            id="btn-guest-action"
+            class="btn-primary-sm"
+          >
+            Crear cuenta
+          </button>
+        </div>
+      </header>
+
+      <main class="wizard-container" id="app-main">
+        <!-- Franja de sesión activa (visible tras iniciar sesión) -->
+        <section
+          class="session-bar"
+          id="user-session-bar"
+          aria-label="Resumen de cuenta"
+          hidden
+        >
+          <div class="session-bar-group">
+            <div class="session-strip-item">
+              <span class="session-strip-key">Estudiante</span>
+              <strong class="session-strip-val" id="user-name-display">—</strong>
+            </div>
+            <div class="session-strip-sep" aria-hidden="true"></div>
+            <div class="session-strip-item">
+              <span class="session-strip-key">Carrera</span>
+              <strong class="session-strip-val" id="user-career-display">—</strong>
+            </div>
+            <div class="session-strip-sep" aria-hidden="true"></div>
+            <div class="session-strip-item">
+              <span class="session-strip-key">Saldo disponible</span>
+              <strong class="session-strip-val price-highlight tabular-nums" id="user-balance-display">
+                $0.00
+              </strong>
+            </div>
+          </div>
+
+          <button type="button" id="btn-open-recharge" class="btn-pink-primary btn-sm">
+            + Recargar saldo
+          </button>
+        </section>
+
+        <!-- Banner global de feedback (reemplaza alert/confirm) -->
+        <div
+          id="app-feedback"
+          class="feedback-banner"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <p id="app-feedback-text" class="feedback-text"></p>
+          <button
+            type="button"
+            id="btn-close-feedback"
+            class="feedback-close"
+            aria-label="Cerrar aviso"
+          >
+            ×
+          </button>
+        </div>
+
+        <!-- =========================================================
+             VISTA DE AUTENTICACIÓN (Iniciar sesión / Registrarse)
+             ========================================================= -->
+        <section
+          id="panel-auth"
+          class="wizard-card is-visible"
+          aria-labelledby="auth-heading"
+        >
+          <div class="step-header">
+            <p class="welcome-banner">✨ ¡HOLA! BIENVENID@ A MIDLA ✨</p>
+            <h1 id="auth-heading" class="step-title">
+              Tu biblioteca universitaria de apuntes
+            </h1>
+            <p class="step-subtitle">
+              Inicia sesión o crea tu cuenta para comprar apuntes de otras carreras, publicar los tuyos y administrar tu saldo.
+            </p>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Modo de acceso">
+            <button
+              type="button"
+              id="tab-login"
+              class="auth-tab is-active"
+              role="tab"
+              aria-selected="true"
+            >
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              id="tab-register"
+              class="auth-tab"
+              role="tab"
+              aria-selected="false"
+            >
+              Registrarse
+            </button>
+          </div>
+
+          <!-- Formulario de Inicio de Sesión -->
+          <form id="form-login" class="auth-form" novalidate>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="login-username" class="field-label">Usuario</label>
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  class="field-input"
+                  placeholder="Ej. camila_dg"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="login-password" class="field-label">Contraseña</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  class="field-input"
+                  placeholder="Tu contraseña"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" id="btn-login-submit" class="btn-primary">
+                Iniciar sesión
+              </button>
+            </div>
+          </form>
+
+          <!-- Formulario de Registro -->
+          <form id="form-register" class="auth-form" novalidate hidden>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="reg-username" class="field-label">Nombre de usuario</label>
+                <input
+                  id="reg-username"
+                  name="username"
+                  type="text"
+                  class="field-input"
+                  placeholder="Ej. ana_mkt"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="reg-password" class="field-label">Contraseña (mín. 4 caracteres)</label>
+                <input
+                  id="reg-password"
+                  name="password"
+                  type="password"
+                  class="field-input"
+                  placeholder="Crea una contraseña"
+                  autocomplete="new-password"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="reg-career" class="field-label">¿Qué carrera estudias?</label>
+                <select id="reg-career" name="carrera" class="field-input" required>
+                  <option value="1">1. Diseño gráfico</option>
+                  <option value="2">2. Negocios internacionales</option>
+                  <option value="3">3. Administración de empresas</option>
+                  <option value="4">4. Marketing</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="reg-balance" class="field-label">Saldo inicial para comprar ($)</label>
+                <input
+                  id="reg-balance"
+                  name="saldo"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="200"
+                  class="field-input tabular-nums"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-register-submit" class="btn-pink-primary">
+                Registrar cuenta en MIDLA
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- =========================================================
+             PANEL 1: CATÁLOGO DE APUNTES DISPONIBLES (comprar_apunte)
+             ========================================================= -->
+        <section
+          id="panel-catalog"
+          class="wizard-card"
+          aria-labelledby="catalog-heading"
+          hidden
+        >
+          <div class="panel-header-row">
+            <div>
+              <p class="step-meta">Mercado universitario</p>
+              <h1 id="catalog-heading" class="step-title">
+                Catálogo de apuntes disponibles
+              </h1>
+              <p class="step-subtitle">
+                Explora apuntes publicados por otros estudiantes y adquiérelos al instante con tu saldo.
+              </p>
+            </div>
+            <button type="button" id="btn-refresh-catalog" class="btn-secondary">
+              Actualizar lista
+            </button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="field filter-search">
+              <label for="catalog-search" class="sr-only">Buscar por título o autor</label>
+              <input
+                id="catalog-search"
+                type="search"
+                class="field-input"
+                placeholder="Buscar por título o autor..."
+              />
+            </div>
+
+            <div class="filter-pills" id="catalog-career-filters" role="group" aria-label="Filtrar por carrera">
+              <button type="button" class="filter-tab is-active" data-career-filter="all">
+                Todas
+              </button>
+              <button type="button" class="filter-tab" data-career-filter="Diseño gráfico">
+                Diseño gráfico
+              </button>
+              <button type="button" class="filter-tab" data-career-filter="Negocios internacionales">
+                Negocios
+              </button>
+              <button type="button" class="filter-tab" data-career-filter="Administración de empresas">
+                Administración
+              </button>
+              <button type="button" class="filter-tab" data-career-filter="Marketing">
+                Marketing
+              </button>
+            </div>
+          </div>
+
+          <div id="catalog-list" class="notes-grid" aria-live="polite">
+            <!-- Tarjetas de apuntes generadas de forma segura en app.js -->
+          </div>
+        </section>
+
+        <!-- =========================================================
+             PANEL 2: SUBIR Y VENDER UN APUNTE (subir_apunte)
+             ========================================================= -->
+        <section
+          id="panel-upload"
+          class="wizard-card"
+          aria-labelledby="upload-heading"
+          hidden
+        >
+          <div class="step-header">
+            <p class="step-meta">Publicación y venta</p>
+            <h1 id="upload-heading" class="step-title">
+              Subir y vender un apunte
+            </h1>
+            <p class="step-subtitle">
+              Comparte tus guías o resúmenes con la comunidad. Cada venta se abonará automáticamente a tu saldo.
+            </p>
+          </div>
+
+          <form id="form-upload-note" class="auth-form" novalidate>
+            <div class="field">
+              <label for="upload-title" class="field-label">Título del apunte</label>
+              <input
+                id="upload-title"
+                type="text"
+                maxlength="140"
+                class="field-input"
+                placeholder="Ej. Guía completa de Psicología del Color"
+                required
+              />
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="upload-career" class="field-label">Carrera a la que pertenece</label>
+                <select id="upload-career" class="field-input" required>
+                  <option value="1">1. Diseño gráfico</option>
+                  <option value="2">2. Negocios internacionales</option>
+                  <option value="3">3. Administración de empresas</option>
+                  <option value="4">4. Marketing</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="upload-price" class="field-label">Precio de venta ($)</label>
+                <input
+                  id="upload-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="50"
+                  class="field-input tabular-nums"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="upload-file" class="field-label">
+                Archivo adjunto (opcional · máx. 8 MB)
+              </label>
+              <div class="file-dropzone" id="file-dropzone">
+                <input
+                  id="upload-file"
+                  type="file"
+                  class="file-input"
+                  accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.zip,.pptx"
+                />
+                <p id="upload-file-status" class="file-status-text">
+                  Selecciona un PDF, documento o imagen desde tu equipo (opcional).
+                </p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-upload-submit" class="btn-primary">
+                Publicar apunte en MIDLA
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- =========================================================
+             PANEL 3: MIS APUNTES PUBLICADOS Y COMPRADOS (opc == 4)
+             ========================================================= -->
+        <section
+          id="panel-my-notes"
+          class="wizard-card"
+          aria-labelledby="my-notes-heading"
+          hidden
+        >
+          <div class="panel-header-row">
+            <div>
+              <p class="step-meta">Mi biblioteca</p>
+              <h1 id="my-notes-heading" class="step-title">
+                Mis apuntes publicados y comprados
+              </h1>
+              <p class="step-subtitle">
+                Consulta las ventas de tus apuntes y descarga los archivos de los materiales que hayas adquirido.
+              </p>
+            </div>
+            <button type="button" id="btn-refresh-my-notes" class="btn-secondary">
+              Actualizar
+            </button>
+          </div>
+
+          <div class="my-notes-sections">
+            <div class="my-notes-block">
+              <h2 class="section-subtitle">Mis apuntes comprados</h2>
+              <div id="purchased-notes-list" class="notes-list-compact"></div>
+            </div>
+
+            <div class="my-notes-block">
+              <h2 class="section-subtitle">Mis apuntes publicados</h2>
+              <div id="published-notes-list" class="notes-list-compact"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             PANEL 4: ASISTENTE DE PLANES Y ESTUDIO (Wizard MIDLA)
+             ========================================================= -->
+        <section
+          id="panel-wizard"
+          class="wizard-card"
+          aria-labelledby="wizard-step-heading"
+          hidden
+        >
+          <div class="wizard-mini-stepper" aria-label="Pasos del asistente de planes">
+            <span class="mini-step is-active" data-wstep="1">1. Carrera</span>
+            <span class="mini-sep" aria-hidden="true">·</span>
+            <span class="mini-step" data-wstep="2">2. Presupuesto</span>
+            <span class="mini-sep" aria-hidden="true">·</span>
+            <span class="mini-step" data-wstep="3">3. Suscripción</span>
+            <span class="mini-sep" aria-hidden="true">·</span>
+            <span class="mini-step" data-wstep="4">4. Estudio</span>
+          </div>
+
+          <!-- Paso 1 -->
+          <div id="wview-step-1" class="w-subview">
+            <div class="step-header">
+              <p class="welcome-banner">
+                ✨ ¡HOLA! BIENVENID@ A NUESTRA APLICACIÓN MIDLA ✨
+              </p>
+              <h2 id="wizard-step-heading" class="step-title">¿Qué carrera estudias?</h2>
+              <p class="step-subtitle">
+                Elige tu licenciatura para calcular el presupuesto, nivel de material y plan mensual recomendado.
+              </p>
+            </div>
+            <div class="cards-grid cards-grid-careers" id="wizard-career-options"></div>
+          </div>
+
+          <!-- Validación Otra... -->
+          <div id="wview-career-unavailable" class="notice-body" hidden>
+            <p class="notice-kicker">Aviso sobre carreras</p>
+            <h2 class="notice-title">
+              Lo lamentamos, solo tenemos esas carreras en este momento
+            </h2>
+            <p class="notice-description">
+              Por ahora puedes volver y elegir una de las cuatro carreras disponibles.
+            </p>
+            <div class="notice-actions">
+              <button type="button" id="wbtn-back-careers" class="btn-primary">
+                Volver a elegir carrera
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 2 -->
+          <div id="wview-step-2" class="w-subview" hidden>
+            <div class="step-header">
+              <p class="step-meta" id="wstep-2-meta">Paso 2 de 4</p>
+              <h2 class="step-title">¿Cuál es tu presupuesto disponible?</h2>
+              <p class="step-subtitle" id="wstep-2-subtitle"></p>
+            </div>
+            <div class="cards-grid cards-grid-budgets" id="wizard-budget-options"></div>
+            <div class="step-footer">
+              <button type="button" id="wbtn-step2-back" class="btn-secondary">
+                ← Volver
+              </button>
+              <button type="button" class="btn-ghost js-wizard-reset">
+                Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <!-- Validación Menos de $100 -->
+          <div id="wview-insufficient" class="notice-body" hidden>
+            <p class="notice-kicker">Validación de presupuesto</p>
+            <h2 class="notice-title">Saldo insuficiente, lo lamentamos</h2>
+            <p class="notice-description">
+              Para acceder a este plan necesitas un presupuesto igual o superior a $100.
+            </p>
+            <div class="notice-actions">
+              <button type="button" id="wbtn-change-budget" class="btn-primary">
+                Cambiar presupuesto
+              </button>
+              <button type="button" class="btn-secondary js-wizard-reset">
+                Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 3 -->
+          <div id="wview-step-3" class="w-subview" hidden>
+            <div class="step-header">
+              <p class="step-meta" id="wstep-3-meta">Paso 3 de 4</p>
+              <div class="access-banner">
+                <span class="access-banner-label" id="waccess-level-text"></span>
+              </div>
+              <h2 class="step-title">⭐ SUSCRIPCIÓN MENSUAL ⭐</h2>
+            </div>
+
+            <div class="plans-grid">
+              <article class="plan-card">
+                <div class="plan-top">
+                  <span class="plan-tag plan-tag-sky">Plan base</span>
+                  <h3 class="plan-name">Plan Estándar</h3>
+                  <p class="plan-desc">Acceso completo durante todo el mes.</p>
+                </div>
+                <div class="plan-price-row">
+                  <span class="plan-price tabular-nums" id="wprice-standard">$249</span>
+                  <span class="plan-period">/ mes</span>
+                </div>
+                <button type="button" id="wbtn-select-standard" class="btn-sky-outline plan-cta">
+                  Elegir Plan Estándar
+                </button>
+              </article>
+
+              <article class="plan-card plan-card-premium">
+                <div class="plan-top">
+                  <span class="plan-tag plan-tag-pink">Recomendado</span>
+                  <h3 class="plan-name">Plan Premium</h3>
+                  <p class="plan-desc">Incluye descargas offline y guías extra.</p>
+                </div>
+                <div class="plan-price-row">
+                  <span class="plan-price tabular-nums" id="wprice-premium">$499</span>
+                  <span class="plan-period">/ mes</span>
+                </div>
+                <button type="button" id="wbtn-select-premium" class="btn-pink-primary plan-cta">
+                  Elegir Plan Premium
+                </button>
+              </article>
+            </div>
+
+            <div class="step-footer">
+              <button type="button" id="wbtn-step3-back" class="btn-secondary">
+                ← Volver
+              </button>
+              <button type="button" class="btn-ghost js-wizard-reset">
+                Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <!-- Paso 4 -->
+          <div id="wview-step-4" class="w-subview" hidden>
+            <div class="session-strip">
+              <div class="session-strip-item">
+                <span class="session-strip-key">MATERIAL DISPONIBLE</span>
+                <strong class="session-strip-val" id="wsummary-level">Estudiantes</strong>
+              </div>
+              <div class="session-strip-sep" aria-hidden="true"></div>
+              <div class="session-strip-item">
+                <span class="session-strip-key">Plan contratado</span>
+                <strong class="session-strip-val tabular-nums" id="wsummary-plan"></strong>
+              </div>
+              <div class="session-strip-sep" aria-hidden="true"></div>
+              <div class="session-strip-item">
+                <span class="session-strip-key">Carrera</span>
+                <strong class="session-strip-val" id="wsummary-career"></strong>
+              </div>
+            </div>
+
+            <div id="wstudy-selector">
+              <h2 class="step-title">¿Qué material deseas consultar?</h2>
+              <div class="material-grid">
+                <button type="button" id="wbtn-libros" class="choice-card material-card">
+                  <div class="choice-content">
+                    <span class="choice-index">Opción 1</span>
+                    <h3 class="choice-title">Libros</h3>
+                  </div>
+                  <span class="choice-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" id="wbtn-apuntes" class="choice-card material-card">
+                  <div class="choice-content">
+                    <span class="choice-index">Opción 2</span>
+                    <h3 class="choice-title">Apuntes</h3>
+                  </div>
+                  <span class="choice-arrow" aria-hidden="true">→</span>
+                </button>
+              </div>
+              <div class="step-footer">
+                <button type="button" id="wbtn-step4-back" class="btn-secondary">
+                  ← Volver
+                </button>
+                <button type="button" class="btn-ghost js-wizard-reset">
+                  Reiniciar
+                </button>
+              </div>
+            </div>
+
+            <div id="wstudy-viewer" hidden>
+              <div class="study-confirmation-banner">
+                <h2 class="study-confirmation-title" id="wstudy-message"></h2>
+              </div>
+              <div class="loop-prompt">
+                <p class="loop-question">¿Deseas seguir estudiando otro material?</p>
+                <div class="loop-actions">
+                  <button type="button" id="wbtn-continue" class="btn-primary">
+                    Sí, elegir otro material
+                  </button>
+                  <button type="button" id="wbtn-finish" class="btn-pink-outline">
+                    No, terminar estudio
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pantalla Final -->
+          <div id="wview-goodbye" class="notice-body" hidden>
+            <p class="notice-kicker">Sesión finalizada</p>
+            <h2 class="notice-title">
+              Terminando estudio. ⭐ ¡Gracias por usar MIDLA! ⭐
+            </h2>
+            <div class="notice-actions">
+              <button type="button" class="btn-primary js-wizard-reset">
+                Volver al inicio
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             MODAL DE RECARGA DE SALDO
+             ========================================================= -->
+        <div
+          id="modal-recharge"
+          class="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="recharge-title"
+          hidden
+        >
+          <div class="modal-card">
+            <div class="modal-header">
+              <h2 id="recharge-title" class="modal-title">Recargar saldo</h2>
+              <button
+                type="button"
+                id="btn-close-recharge"
+                class="feedback-close"
+                aria-label="Cerrar ventana"
+              >
+                ×
+              </button>
+            </div>
+            <p class="step-subtitle">
+              Elige un monto rápido o ingresa la cantidad que deseas abonar a tu cuenta.
+            </p>
+            <div class="preset-row">
+              <button type="button" class="btn-sky-outline js-preset-amount" data-amount="50">
+                +$50
+              </button>
+              <button type="button" class="btn-sky-outline js-preset-amount" data-amount="100">
+                +$100
+              </button>
+              <button type="button" class="btn-sky-outline js-preset-amount" data-amount="250">
+                +$250
+              </button>
+            </div>
+            <form id="form-recharge" class="auth-form" novalidate>
+              <div class="field">
+                <label for="recharge-amount" class="field-label">Monto a recargar ($)</label>
+                <input
+                  id="recharge-amount"
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value="100"
+                  class="field-input tabular-nums"
+                  required
+                />
+              </div>
+              <div class="modal-actions">
+                <button type="button" id="btn-cancel-recharge" class="btn-secondary">
+                  Cancelar
+                </button>
+                <button type="submit" id="btn-submit-recharge" class="btn-pink-primary">
+                  Confirmar recarga
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <p>MIDLA · Plataforma educativa universitaria con backend en Python</p>
+      </footer>
+    </div>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>
